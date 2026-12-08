@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape: Operation Faktencheck</title>
+<meta name="claude:search" content="Ein Escape Game zur Quellenkritik für den Unterricht: Lernende befreien sich aus einer nächtlich verschlossenen Nachrichtenredaktion, indem sie in acht Räumen Informationen nach Relevanz, Urheber, Zielgruppe, Aktualität, Stil und Transparenz beurteilen. Jeder gelöste Raum liefert einen Buchstaben für das Türschloss, der Zwischenstand lässt sich als vierstelliger Code speichern. Dunkles Redaktions-Design mit Quellenkarten, Hilfekarten und Punktestand.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning game, a little suspense, clear working parts
+   IDEA a newsroom locked at night: the exit door's letter lock opens room by room
+   PICTURE the steel exit door with eight letter slots that fill as rooms are solved
+   COLOUR night ink ground, white paper for sources, stamp red for fakes, cyan for "geprüft"
+   TYPE Archivo 800 display + Inter text
+   LAYOUT laptop: door left, mission text and code right, room map below; phone: stacked */
+:root{color-scheme:dark;--bg:#0f1317;--panel:#182027;--line:#2a3540;--ink:#e8edf1;--mut:#9fb0be;--red:#ff4b4b;--cy:#3cc8e0;--paper:#fbfaf6;--pink:#14181c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,34px)}h3{font-size:20px}
+a{color:var(--cy)}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--cy)}.btn:focus-visible,.opt:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.btn.go{background:var(--cy);color:#05232a;border-color:var(--cy)}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px max(5vw,16px)}
+.brand{font-family:Archivo,sans-serif;font-weight:800;font-size:18px;margin-right:auto}
+.pts{white-space:nowrap;color:var(--mut)}.pts b{color:var(--ink)}
+.code{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.code output{font:700 20px/1 Archivo,sans-serif;letter-spacing:.12em;background:var(--paper);color:#111;padding:8px 10px;border-radius:8px;white-space:nowrap}
+.code input{width:7.5em;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0b0e11;color:var(--ink);text-transform:uppercase;letter-spacing:.1em}
+.msg{width:100%;font-size:14px;color:var(--mut);min-height:0}
+.msg:empty{display:none}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand">Operation Faktencheck</div>
+  <div class="pts">Punkte: <b id="pts">0</b> / <span id="ptsMax">0</span></div>
+  <div class="code">
+    <span>Dein Code</span><output id="code">----</output>
+    <button class="btn" id="copy" type="button">Kopieren</button>
+    <label for="codeIn" class="pts">Code laden</label>
+    <input id="codeIn" maxlength="4" autocomplete="off" placeholder="z. B. K7QM">
+    <button class="btn" id="load" type="button">Laden</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+</div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.door{position:relative;border-radius:14px 14px 4px 4px;padding:clamp(18px,3vw,34px);background:linear-gradient(160deg,#3b4853,#232c34 55%,#1a2128);border:1px solid #4a5865;box-shadow:inset 0 0 0 10px #2b353e,inset 0 0 0 11px #46535f,0 30px 0 -12px #070a0c}
+.door::before,.door::after{content:"";position:absolute;width:14px;height:52px;left:-7px;border-radius:4px;background:linear-gradient(90deg,#596775,#2c363f)}
+.door::before{top:16%}.door::after{bottom:16%}
+.sign{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.sign span{background:var(--red);color:#fff;font:800 14px/1 Archivo,sans-serif;padding:7px 10px;border-radius:5px;letter-spacing:.04em}
+.sign small{color:#c4d0da;font-size:13px}
+.lock{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(4px,1vw,10px);background:#0b0f12;border-radius:12px;padding:clamp(8px,1.6vw,16px);border:2px solid #4d5b67}
+.slot{aspect-ratio:3/4;display:grid;place-items:center;border-radius:7px;background:linear-gradient(#1c252c,#10161a);border:1px solid #33414c;font:800 clamp(18px,3.6vw,40px)/1 Archivo,sans-serif;color:#3b4a55}
+.slot.on{background:linear-gradient(#f7fcfd,#d7edf2);color:#08262d;border-color:var(--cy);animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.handle{display:flex;align-items:center;gap:14px;margin-top:20px;color:#c4d0da;font-size:14px}
+.handle i{display:block;width:84px;height:18px;border-radius:9px;background:linear-gradient(#9aa8b4,#56636e);box-shadow:0 4px 0 #0a0d10}
+.handle .lamp{width:16px;height:16px;border-radius:50%;background:var(--red);box-shadow:0 0 14px var(--red)}
+.handle .lamp.open{background:var(--cy);box-shadow:0 0 14px var(--cy)}
+.mission p{color:#cfd9e1;max-width:62ch}
+.note{font-size:14px;color:var(--mut)}
+.crit{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.crit span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.crit span.ok{border-color:var(--cy);color:var(--cy)}
+</style>
+
+<style>
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16.5em),1fr));gap:14px}
+.room{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:150px}
+.room:hover:not([disabled]){border-color:var(--cy);transform:translateY(-2px)}
+.room[disabled]{cursor:not-allowed;opacity:.55}
+.room .n{font:700 14px/1 Archivo,sans-serif;color:var(--mut)}
+.room b{font:800 21px/1.1 Archivo,sans-serif}
+.room small{color:var(--mut);font-size:14px}
+.room .st{margin-top:auto;font-size:14px;font-weight:600}
+.room.done{border-color:color-mix(in srgb,var(--cy) 60%,var(--line))}
+.room.done .st{color:var(--cy)}
+.room.exit{background:linear-gradient(140deg,#3a1418,#1d1013);border-color:#6a2a30}
+</style>
+
+<main id="app" class="wrap"></main>
+
+<style>
+.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:18px}
+.rhead h2{margin:0;margin-right:auto}
+.dots{display:flex;gap:6px}.dots i{width:28px;height:8px;border-radius:4px;background:var(--line)}.dots i.d{background:var(--cy)}.dots i.c{background:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:860px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+@media(min-width:861px){.info{position:sticky;top:96px}}
+.info h3{color:var(--cy)}
+.info ul{padding-left:1.2em;margin:.4em 0}.info li{margin:.35em 0}
+.info .ask{background:#0c1114;border-left:4px solid var(--cy);padding:10px 14px;border-radius:6px;margin:12px 0;font-weight:600}
+.task{background:#141a1f;border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,24px)}
+.q{font-weight:600;font-size:17px;margin:0 0 12px}
+.sit{color:var(--mut);margin:0 0 10px}
+.opts{display:grid;gap:8px;margin:14px 0}
+.opt{min-height:44px;text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.opt::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border-radius:50%;border:2px solid var(--mut)}
+.opt.sq::before{border-radius:4px}
+.opt[aria-pressed=true]{border-color:var(--cy);background:#10303a}
+.opt[aria-pressed=true]::before{background:var(--cy);border-color:var(--cy)}
+.opt.right{border-color:var(--cy)}
+.opt.wrong{border-color:var(--red);background:#3a1418}
+.mrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:560px){.mrow{grid-template-columns:minmax(0,1fr)}}
+.mrow select{min-height:44px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.mrow.wrong select{border-color:var(--red)}.mrow.right select{border-color:var(--cy)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.hint{background:#2a2312;border:1px solid #6b5a24;color:#f2e6c2;border-radius:10px;padding:10px 14px;margin-top:12px}
+.fb{border-radius:10px;padding:12px 14px;margin-top:12px}
+.fb.ok{background:#0e2d33;border:1px solid var(--cy)}
+.fb.no{background:#3a1418;border:1px solid var(--red)}
+.fb b{display:block;margin-bottom:4px}
+</style>
+
+<style>
+.src{background:var(--paper);color:#1b1d20;border-radius:10px;overflow:hidden;margin:8px 0 4px;box-shadow:0 8px 0 -4px #06090b;font-size:15px}
+.src .bar{display:flex;align-items:center;gap:6px;background:#e4e2dc;padding:7px 10px}
+.src .bar span{width:10px;height:10px;border-radius:50%;background:#bdb9b0}
+.src .bar code{margin-left:8px;background:#fff;border-radius:6px;padding:2px 10px;font-size:13px;color:#444;overflow-wrap:anywhere}
+.src .pg{padding:12px 16px}
+.src h4{font:800 18px/1.2 Archivo,sans-serif;margin:0 0 4px}
+.src .meta{font-size:13px;color:#666;margin:0 0 6px}
+.src p{margin:0 0 6px}
+.src.post .pg{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px}
+.src .av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff8a65,#7e57c2)}
+.src .h{font-weight:700}.src .h small{font-weight:400;color:#777}
+.src.chat{background:#dfe8e3;padding:12px}
+.src.chat .bub{background:#fff;border-radius:4px 12px 12px 12px;padding:10px 12px;max-width:94%}
+.src.chat .from{font-size:13px;font-weight:700;color:#2e7d6a;margin-bottom:2px}
+.src.chat .time{font-size:12px;color:#888;text-align:right}
+</style>
+
+<style>
+.done-panel{background:var(--panel);border:1px solid var(--cy);border-radius:14px;padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:560px){.done-panel{grid-template-columns:minmax(0,1fr)}}
+.big{font:800 clamp(64px,10vw,110px)/1 Archivo,sans-serif;background:var(--paper);color:#08262d;border-radius:14px;padding:10px 26px;text-align:center}
+.pw{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pw input{min-height:48px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:#0b0e11;color:var(--ink);font:800 22px Archivo,sans-serif;letter-spacing:.2em;text-transform:uppercase;width:12em}
+.cert{background:var(--paper);color:#16191c;border-radius:16px;padding:clamp(20px,4vw,44px);border:10px solid #e3e0d7;max-width:820px;margin:0 auto}
+.cert h2{color:#16191c}
+.cert input{font:700 20px Inter,sans-serif;border:0;border-bottom:2px solid #16191c;background:transparent;color:#16191c;width:100%;max-width:420px;padding:6px 0}
+.stamp{display:inline-block;border:4px solid #1b8aa0;color:#1b8aa0;font:800 22px/1 Archivo,sans-serif;padding:8px 14px;border-radius:8px;transform:rotate(-6deg);margin:10px 0}
+.cert ol{padding-left:1.3em}
+.teacher{margin-top:28px;border-top:1px solid var(--line);padding-top:16px;color:var(--mut);font-size:15px}
+.teacher summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
+</style>
+
+<footer class="band"><div class="wrap teacher">
+<details>
+<summary>Hinweise für die Lehrkraft</summary>
+<p><b>Lehrplanbezug:</b> WIn 9, LB 2.1, 1. Kompetenzerwartung: Die Schülerinnen und Schüler recherchieren systematisch, wenden Techniken zur Filterung von Informationen an und erkennen die Bedeutung aktueller Informationen. Die sechs Kriterien orientieren sich an M3 „Sechs Qualitätskriterien für seriöse Quellen“ (Schulbuch, Kap. 2.1.1); die Infotexte sind neu formuliert.</p>
+<p><b>Ablauf:</b> Das Briefing ist Pflicht und öffnet die sechs Kriterienräume, die in beliebiger Reihenfolge gelöst werden. Danach öffnen sich die Faktencheck-Zentrale und der Ausgang mit dem Lösungswort WAHRHEIT. Dauer ca. 45–60 Minuten.</p>
+<p><b>Speichercode:</b> Vier Zeichen speichern gelöste Räume und Punkte (mit Prüfziffer, daher lassen sich Codes nicht einfach erraten). Ein angefangener Raum wird nicht gespeichert. Wenn du einen Code eingibst, siehst du den Stand einer Schülerin oder eines Schülers. Im selben Browser wird der Stand zusätzlich automatisch gemerkt.</p>
+<p><b>Punkte:</b> 2 Punkte beim ersten Versuch, 1 Punkt beim zweiten, danach 0. Jede Hilfekarte kostet 1 Punkt. Das eignet sich für die Differenzierung: Schwächere nutzen die Hilfekarten, Stärkere versuchen die volle Punktzahl.</p>
+<p><b>Quellen der echten Faktencheck-Fälle (Raum 7), abgerufen am 08.12.2026:</b> <a href="https://www.dpa.com/de/faktencheck">dpa-Faktencheck</a> · <a href="https://www.mimikama.org/">Mimikama</a> · <a href="https://www.tagesschau.de/faktenfinder">ARD-faktenfinder</a> · <a href="https://correctiv.org/faktencheck/ueber-uns/2019/05/14/diese-tipps-helfen-falschmeldungen-zu-erkennen/">CORRECTIV: Tipps gegen Falschmeldungen</a> · <a href="https://correctiv.org/faktencheck/faktencheck-tipps/2024/06/06/wie-man-ki-generierte-oder-digital-veraenderte-inhalte-erkennt/">CORRECTIV: KI-Inhalte erkennen</a></p>
+</details>
+</div></footer>
+
+<script>
+{
+const AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const J3=['brauchbar','eingeschränkt brauchbar','unbrauchbar'];
+const WORD='WAHRHEIT';
+const web=(u,t,m,b)=>`<div class="src"><div class="bar"><span></span><span></span><span></span><code>${u}</code></div><div class="pg"><div><h4>${t}</h4><p class="meta">${m}</p><p>${b}</p></div></div></div>`;
+const post=(n,h,b,m)=>`<div class="src post"><div class="pg"><div class="av"></div><div><div class="h">${n} <small>${h}</small></div><p>${b}</p><p class="meta">${m}</p></div></div></div>`;
+const chat=(f,b,t)=>`<div class="src chat"><div class="bub"><div class="from">${f}</div>${b}<div class="time">${t}</div></div></div>`;
+
+const R=[
+{name:'Briefing',sub:'Die Informationsflut',crit:'',
+info:`<h3>Warum Informationen heute so wichtig sind</h3>
+<ul><li>Fast jede Entscheidung beruht auf Informationen: Welches Handy kaufe ich? Stimmt das Gerücht aus der Klassengruppe? Unternehmen entscheiden damit über Preise, Produkte und Standorte.</li>
+<li>Informationen sind ein <b>Wirtschaftsgut</b>: Wer gut informiert ist, entscheidet besser und hat einen Vorteil gegenüber der Konkurrenz.</li>
+<li>Die Menge wächst rasant. Jeder kann mit dem Smartphone veröffentlichen, ohne dass eine Redaktion prüft. Algorithmen zeigen bevorzugt, was Klicks bringt.</li>
+<li><b>Fehlinformation</b> (Misinformation) ist unabsichtlich falsch. <b>Desinformation</b> wird absichtlich verbreitet, um zu täuschen, Geld zu verdienen oder Menschen zu spalten.</li>
+<li>Keine Quelle ist völlig objektiv, denn jeder wählt aus und gewichtet. Deshalb nutzt du mehrere seriöse Quellen und prüfst sie mit sechs Kriterien.</li></ul>`,
+tasks:[
+{type:'mc',q:'Ein Sportartikelhersteller plant einen neuen Laufschuh. Wofür braucht er vor allem Informationen?',opts:['Um Entscheidungen zu Preis, Zielgruppe und Absatzmenge gut begründet treffen zu können','Damit die Beschäftigten in der Pause etwas zu lesen haben','Informationen braucht nur die Werbeabteilung','Gar nicht, im Wettbewerb reicht das Bauchgefühl'],a:0,hint:'Lies den zweiten Punkt im Infokasten: Informationen als Wirtschaftsgut.',ex:'Informationen sind die Grundlage unternehmerischer Entscheidungen. Wer Markt, Kunden und Konkurrenz kennt, plant besser.'},
+{type:'mc',q:'Opa schickt diese Nachricht in die Familiengruppe. Er glaubt sie selbst und will euch warnen. Um was handelt es sich?',card:chat('Opa Werner','Achtung!! Ab morgen ist das Leitungswasser in ganz Bayern nicht mehr trinkbar, hat mir der Nachbar gesagt. Bitte Wasser kaufen!','19:42'),opts:['Fehlinformation (Misinformation)','Desinformation','Satire','Werbung'],a:0,hint:'Entscheidend ist die Absicht: Will Opa täuschen oder irrt er sich?',ex:'Opa verbreitet etwas Falsches, aber ohne Täuschungsabsicht. Das ist eine Fehlinformation. Trotzdem richtet sie Schaden an, denn sie macht Angst und führt zu Hamsterkäufen.'},
+{type:'mc',q:'Warum werden viele Falschmeldungen im Netz absichtlich verbreitet?',opts:['Aufmerksamkeit und Klicks bringen Geld oder Einfluss','Faktenchecker bestellen sie, um etwas zu tun zu haben','Suchmaschinen sind gesetzlich verpflichtet, sie anzuzeigen','Das passiert immer nur zufällig'],a:0,hint:'Denk an das Geschäftsmodell von Webseiten: Wovon leben sie?',ex:'Laut CORRECTIV bedeuten Klicks oft Geld, deshalb sind sie ein Hauptmotiv für Falschmeldungen. Dazu kommen politische Ziele: Desinformation soll Stimmung machen und spalten.'}]},
+{name:'Relevanz',sub:'Passt das zu meiner Frage?',crit:'Relevanz',
+info:`<h3>Kriterium 1: Relevanz</h3>
+<p class="ask">Ist die Quelle für mein Thema wirklich relevant?</p>
+<ul><li>Viele Texte streifen ein Thema nur oder setzen einen anderen Schwerpunkt. Auch eine seriöse Quelle hilft nicht, wenn sie die falsche Frage beantwortet.</li>
+<li>Prüfe, ob die Quelle deine konkrete Frage beantwortet, und zwar ausführlich genug.</li>
+<li>Formuliere deine Frage vor der Suche möglichst genau, z. B. mit Kaufkriterien wie Preis, Akku und Gewicht, und miss jeden Treffer daran.</li>
+<li>Suchoperatoren helfen beim Filtern: <code>"..."</code> für eine exakte Wortgruppe, <code>-</code> schließt Begriffe aus, <code>site:</code> sucht nur auf einer Website.</li></ul>`,
+tasks:[
+{type:'judge',sit:'Situation: Du willst ein Notebook für die Schule kaufen, Budget 700 €.',q:'Wie brauchbar ist diese Quelle für deine Kaufentscheidung?',card:web('technikgeschichte-online.de/laptop','Vom Großrechner zum Laptop: 70 Jahre Computergeschichte','Von Dr. Petra Hauser · Museumspädagogin · aktualisiert 2026','Der erste tragbare Computer wog über zehn Kilogramm. Wir zeichnen die Entwicklung vom Röhrenrechner bis zum Ultrabook nach …'),a:2,hint:'Die Autorin ist seriös. Aber hilft dir der Text, ein Gerät bis 700 € auszuwählen?',ex:'Die Quelle ist seriös und aktuell, aber für deine Frage nicht relevant: Sie erklärt Geschichte, keine Kaufkriterien. Für die Kaufentscheidung ist sie unbrauchbar.'},
+{type:'multi',q:'Referat: „Wie gut schützen Messenger-Apps unsere Daten?“ Welche Treffer sind relevant? Wähle alle passenden aus.',opts:['Vergleich: Welche Messenger verschlüsseln Ende-zu-Ende? (Verbraucherportal, 2026)','Die 20 lustigsten Sticker-Packs für deinen Messenger','Datenschutzbehörde: Hinweise zum Einsatz von Messengern','So lädst du deinen Handy-Akku richtig'],a:[0,2],hint:'Zwei Treffer haben mit Datenschutz zu tun, zwei nur mit dem Handy allgemein.',ex:'Nur der Verschlüsselungsvergleich und die Hinweise der Datenschutzbehörde behandeln dein Thema. Sticker und Akku haben mit Datenschutz nichts zu tun.'},
+{type:'mc',q:'Deine Suche liefert 2,4 Millionen Treffer. Was hilft am meisten, die relevanten zu finden?',opts:['Die Suchanfrage präzisieren, z. B. mit "exakter Wortgruppe", -Ausschluss oder site:','Nur den allerersten Treffer lesen','Alle Treffer nacheinander durchklicken','Nur Treffer mit vielen Bildern öffnen'],a:0,hint:'Schau dir den letzten Punkt im Infokasten an.',ex:'Eine präzise Suchanfrage filtert schon vor dem Lesen. Der erste Treffer ist oft eine Anzeige und nicht automatisch der beste.'}]},
+{name:'Urheber',sub:'Wer steckt dahinter?',crit:'Urheber',
+info:`<h3>Kriterium 2: Urheber</h3>
+<p class="ask">Wer ist der Urheber, und ist er Fachfrau oder Fachmann?</p>
+<ul><li>Bei seriösen Texten ist der Urheber klar erkennbar und steht mit seinem Namen dafür ein.</li>
+<li>Als verlässlich gelten z. B. Universitäten, Behörden, bekannte Redaktionen und Verbraucherzentralen.</li>
+<li>Steht kein Autor da, hilft das <b>Impressum</b>. In Deutschland müssen geschäftsmäßige Websites eins haben. Fehlt es, ist Misstrauen angebracht.</li>
+<li>Bei Social Media prüfst du das Profil: Seit wann gibt es das Konto, was postet es sonst, steckt eine echte Person dahinter?</li>
+<li>Vorsicht auch bei Freunden: Was sie weiterleiten, glauben wir schneller. Frag nach der Quelle.</li></ul>`,
+tasks:[
+{type:'judge',q:'Deine Tante teilt diesen Artikel. Wie brauchbar ist er als Information über Grippe?',card:web('wahre-gesundheit-news24.net','Ärzte schweigen: Dieses Hausmittel heilt Grippe in 3 Stunden!','kein Autor · kein Datum · kein Impressum zu finden','Die Pharmaindustrie will nicht, dass du das weißt. Ein einfaches Mittel aus der Küche besiegt jede Grippe …'),a:2,hint:'Prüfe die graue Zeile unter der Überschrift.',ex:'Kein Autor, kein Datum, kein Impressum: Niemand übernimmt Verantwortung für den Inhalt. Dazu kommt ein reißerischer Stil. Die Quelle ist unbrauchbar.'},
+{type:'mc',q:'Frage: „Wie lange halten Akkus von E-Autos?“ Welcher Urheber ist am vertrauenswürdigsten?',opts:['Eine Studie eines Universitätsinstituts für Fahrzeugtechnik','Ein Influencer mit 2 Millionen Followern','Ein anonymer Forenbeitrag von „user8812“','Die Pressemitteilung eines Akkuherstellers'],a:0,hint:'Wer hat Fachwissen und gleichzeitig kein Interesse daran, etwas zu verkaufen?',ex:'Das Uni-Institut hat Fachwissen und kein Verkaufsinteresse. Der Hersteller kennt sich zwar aus, will aber Akkus verkaufen. Seine Aussagen sind daher nur eingeschränkt brauchbar.'},
+{type:'mc',q:'Auf einer Website findest du keinen Autor. Wo schaust du nach, wer verantwortlich ist?',opts:['Im Impressum','Im Cookie-Banner','In der Suchleiste','Im Kommentarbereich'],a:0,hint:'Es steht meistens ganz unten auf der Seite.',ex:'Im Impressum stehen Name und Anschrift der Verantwortlichen. Fehlt es, ist das ein deutliches Warnsignal.'}]},
+{name:'Zielgruppe',sub:'Was will die Quelle?',crit:'Zielgruppe',
+info:`<h3>Kriterium 3: Zielgruppe und Zweck</h3>
+<p class="ask">An wen richtet sich die Quelle, und was will sie erreichen?</p>
+<ul><li>Eine Quelle kann <b>informieren</b>, <b>unterhalten</b>, eine <b>Meinung</b> vertreten oder <b>verkaufen</b> wollen.</li>
+<li>Einseitige, werbende, zynische oder hetzerische Texte sind in der Regel keine seriöse Grundlage.</li>
+<li>Werbung muss gekennzeichnet sein, z. B. mit „Anzeige“ oder bei Influencern mit „#Werbung“.</li>
+<li>Satire-Seiten erfinden Geschichten absichtlich, um zu unterhalten. Ein Hinweis steht oft unter „Über uns“.</li></ul>`,
+tasks:[
+{type:'mc',q:'Welcher Zweck steht hinter diesem Beitrag?',card:post('Lena','@lena.lifestyle · 812.000 Follower','Diese Kopfhörer sind die BESTEN der Welt! Mit meinem Code LENA20 bekommt ihr 20 % Rabatt. #Werbung','Gestern · 4.312 Likes'),opts:['Verkaufen bzw. werben','Neutral informieren','Unterhalten durch Satire','Eine wissenschaftliche Studie vorstellen'],a:0,hint:'Achte auf den Rabattcode und das Hashtag am Ende.',ex:'Rabattcode und #Werbung zeigen: Lena verdient mit dem Verkauf mit. Für deine Kaufentscheidung taugt der Post höchstens als Anregung. Die Fakten prüfst du in einem unabhängigen Test.'},
+{type:'match',q:'Ordne jedem Textanfang seinen Zweck zu.',items:['„Wir haben 15 Kopfhörer im Labor gemessen: So schneiden sie ab …“','„Nur heute: Kopfhörer zum Sensationspreis, jetzt zuschlagen!“','„Kommentar: Warum ich kabellose Kopfhörer überflüssig finde“','„Mann verklagt seine Kopfhörer, weil sie ihm nie zuhören“'],choices:['informieren','verkaufen','Meinung äußern','unterhalten (Satire)'],a:[0,1,2,3],hint:'Signalwörter: „gemessen“, „jetzt zuschlagen“, „Kommentar“ und ein Wortspiel.',ex:'Testbericht = informieren, Sonderangebot = verkaufen, Kommentar = Meinung, absurde Geschichte = Satire. Für Entscheidungen taugt vor allem der informierende Text.'},
+{type:'mc',q:'Du findest diesen Artikel. Was gilt?',card:web('die-wahrheitspresse.de','Kultusministerium beschließt: Ab Januar gibt es das 4-Tage-Wochenende','Über uns: „Deutschlands dreisteste Satirezeitung seit 2008“','Schülerinnen und Schüler sollen künftig nur noch mittwochs zur Schule gehen, an diesem Tag aber besonders konzentriert …'),opts:['Es ist Satire: erfunden zur Unterhaltung, nicht als Information verwenden','Die Meldung stimmt, weil sie auf einer Zeitungsseite steht','Sofort in der Klassengruppe teilen','Satire ist verboten, deshalb muss es echt sein'],a:0,hint:'Lies, was unter „Über uns“ steht.',ex:'Die Seite bezeichnet sich selbst als Satire. Satire ist erlaubt und kann witzig sein, aber sie ist keine Informationsquelle.'}]},
+{name:'Aktualität',sub:'Wie alt ist das?',crit:'Aktualität',
+info:`<h3>Kriterium 4: Aktualität</h3>
+<p class="ask">Sind die Informationen noch aktuell?</p>
+<ul><li>Bücher nennen ihr Erscheinungsjahr, im Internet fehlt das Datum dagegen oft.</li>
+<li>Technik, Preise, Gesetze und Forschung ändern sich schnell. Was vor zehn Jahren stimmte, kann heute überholt sein.</li>
+<li>Alte Fotos und Videos werden oft neu geteilt, als wären sie gerade passiert, z. B. bei Unwettern oder Kriegen. Mit der <b>Rückwärtsbildersuche</b> findest du heraus, wann ein Bild zuerst im Netz auftauchte.</li>
+<li>Aber: Für historische Fragen können alte Quellen genau richtig sein.</li></ul>`,
+tasks:[
+{type:'judge',sit:'Situation: Du willst heute ein günstiges Smartphone kaufen.',q:'Wie brauchbar ist diese Quelle?',card:web('handy-testlabor.de/bestenliste','Die 5 besten Smartphones bis 300 €','Von Jan Kröger · Testredaktion · Stand: März 2019','Platz 1 geht an ein Gerät mit 32 GB Speicher und Android 9 …'),a:2,hint:'Schau auf das Datum und überleg, wie schnell sich Smartphones verändern.',ex:'Autor und Redaktion wirken seriös, aber der Test ist über sieben Jahre alt. Die Geräte gibt es kaum noch, Preise und Technik haben sich geändert. Für deinen Kauf ist die Quelle unbrauchbar.'},
+{type:'mc',q:'Für welche Frage ist eine Quelle aus dem Jahr 1995 noch gut geeignet?',opts:['Wie ist das World Wide Web entstanden?','Welches Tablet ist zurzeit am günstigsten?','Wie hoch ist der aktuelle Mindestlohn?','Welche Apps sind gerade bei Jugendlichen beliebt?'],a:0,hint:'Welche Frage bezieht sich auf die Vergangenheit?',ex:'Die Entstehung des WWW (1989–1991) ist Geschichte, darüber kann auch eine Quelle von 1995 gut berichten. Bei allen anderen Fragen zählt der heutige Stand.'},
+{type:'mc',q:'Dieser Post geht viral. Was ist der sinnvollste erste Prüfschritt?',card:post('NEWS ALARM','@news_alarm_24 · Konto seit 3 Wochen','+++ GERADE EBEN +++ Massenschlägerei in einem Tunnel! Seht euch das an!!! [Video]','vor 12 Min. · 25.000 Mal geteilt'),opts:['Mit einer Rückwärtsbildersuche (Standbild) prüfen, wann und wo das Video zuerst auftauchte','Sofort weiterteilen, damit alle gewarnt sind','Die Kommentare zählen','Das Video so oft ansehen, bis man sicher ist'],a:0,hint:'„Gerade eben“ kann jeder behaupten. Wie findest du das echte Datum heraus?',ex:'Solche Fälle sind typisch: Mimikama hat z. B. ein Kampfvideo geprüft, das einem falschen Land zugeordnet wurde. Tatsächlich stammte es aus Frankreich. Die Rückwärtsbildersuche zeigt das ursprüngliche Datum und den Ort.'}]},
+{name:'Stil',sub:'Wie ist es geschrieben?',crit:'Stil',
+info:`<h3>Kriterium 5: Stil</h3>
+<p class="ask">Welchen Eindruck macht die Quelle?</p>
+<ul><li>Seriöse Texte sind sachlich formuliert, klar aufgebaut und weitgehend fehlerfrei.</li>
+<li>Warnsignale sind GROSSBUCHSTABEN, viele Ausrufezeichen, reißerische Wörter wie „Schock“ oder „Das verschweigen sie dir“, Zeitdruck, die Aufforderung „Teilen!“ und viele Rechtschreibfehler.</li>
+<li>Eine starke Mischung aus Werbung und Information spricht ebenfalls gegen eine seriöse Quelle.</li>
+<li>Desinformation soll Angst, Wut oder Gier auslösen, damit sie oft geteilt wird.</li>
+<li>Aber: Schlechter Stil allein beweist nicht, dass etwas falsch ist. Er ist ein Signal, genauer zu prüfen.</li></ul>`,
+tasks:[
+{type:'mc',q:'Welche Überschrift wirkt am seriösesten?',opts:['SCHOCK!!! Handystrahlung macht dumm, Forscher in PANIK','Studie: Wie sich Bildschirmzeit auf den Schlaf von Jugendlichen auswirkt','Das wollen SIE dir verheimlichen!','Unglaublich: Was dieser Schüler mit seinem Handy macht, wirst du nicht glauben'],a:1,hint:'Suche die Überschrift ohne Großbuchstaben, Ausrufezeichen und Übertreibung.',ex:'Die zweite Überschrift ist sachlich, nennt ihre Grundlage (eine Studie) und verspricht nichts Übertriebenes. Die anderen sind typische Klickköder.'},
+{type:'multi',q:'Eine Freundin leitet dir diese Nachricht weiter. Welche Warnsignale erkennst du? Wähle alle passenden aus.',card:chat('Mia','Weihnachts-Aktion vom Drogeriemarkt!!! Jeder bekommt ein Geschenkpaket im Wert von 250 €!!! Einfach Link klicken und an 20 Freunde weiterleiten. NUR NOCH HEUTE!!!','16:05'),opts:['Übertriebenes Versprechen (250 € für jeden)','Zeitdruck („nur noch heute“)','Aufforderung, an viele weiterzuleiten','Viele Ausrufezeichen und Großbuchstaben','Die Nachricht ist auf Deutsch geschrieben','Die Nachricht kommt von einer Freundin'],a:[0,1,2,3],hint:'Vier Punkte sind Warnsignale. Dass Mia die Nachricht schickt, beweist weder, dass sie echt ist, noch, dass sie gefälscht ist.',ex:'So sieht ein typischer Kettenbrief aus. Mimikama hat z. B. einen angeblichen „dm-Weihnachtstag“ aufgedeckt: Der Link führte auf eine gefälschte Seite, die Daten abgreifen sollte. Dass eine Freundin die Nachricht schickt, macht sie nicht echter.'},
+{type:'mc',q:'Ein Text hat einige Tippfehler, nennt aber genaue Zahlen und verlinkt die Originalstudie. Was folgt daraus?',opts:['Der Stil ist ein Warnsignal, aber kein Beweis. Ich prüfe den Inhalt anhand der verlinkten Studie.','Wegen der Tippfehler ist der Text sicher ein Fake.','Tippfehler sind egal, ich glaube alles.','Nur der Stil zählt, der Rest ist unwichtig.'],a:0,hint:'Lies den letzten Punkt im Infokasten.',ex:'Kein Kriterium entscheidet allein. Erst alle sechs zusammen ergeben ein Urteil. Hier spricht die Transparenz für den Text, der Stil eher dagegen, also prüfst du nach.'}]},
+{name:'Transparenz',sub:'Kann ich das nachprüfen?',crit:'Transparenz',
+info:`<h3>Kriterium 6: Transparenz</h3>
+<p class="ask">Sind die Informationen transparent und nachprüfbar?</p>
+<ul><li>Seriöse Texte belegen Zahlen und Fakten mit Quellen, verlinken Studien und kennzeichnen Zitate.</li>
+<li>Vorsicht bei „Studien zeigen …“ oder „Experten sagen …“, wenn nicht steht, welche Studie oder welche Experten gemeint sind.</li>
+<li>Erfundene Zitate bekannter Personen gehören zu den häufigsten Fakes.</li>
+<li>Profis wie das dpa-Faktencheck-Team stützen sich auf Primärquellen und möglichst zwei voneinander unabhängige Quellen.</li>
+<li>Wichtige Meldungen bringen meist viele seriöse Medien gleichzeitig. Findest du nirgends etwas dazu, ist Vorsicht angebracht.</li></ul>`,
+tasks:[
+{type:'judge',sit:'Situation: Du schreibst ein Referat über die Mediennutzung Jugendlicher.',q:'Wie brauchbar ist diese Quelle?',card:web('medienforschung-jugend.de/studie2026','Jugendliche sind täglich rund 3,5 Stunden online','Von Prof. Dr. Aylin Demir · Institut für Medienforschung · 14.10.2026','Befragt wurden 1.200 Jugendliche zwischen 12 und 19 Jahren. Methode, Fragebogen und alle Ergebnisse: vollständiger Forschungsbericht (PDF, Seite 12).'),a:0,hint:'Prüfe nacheinander: Autor, Datum, Belege.',ex:'Autorin, Institut, Datum, Methode und ein Link zum vollständigen Bericht: Alles ist nachprüfbar. Die Quelle ist brauchbar. (Beispiel erfunden.)'},
+{type:'judge',q:'Wie brauchbar ist dieser Post als Information?',card:post('Brain Boost','@brainboost_daily','Studien beweisen: Wer morgens Kaffee trinkt, schreibt bessere Noten! Experten sind sich einig.','Heute · 9.870 Likes'),a:2,hint:'Welche Studien? Welche Experten?',ex:'„Studien beweisen“ und „Experten sind sich einig“, aber keine einzige Studie wird genannt. Nichts davon lässt sich nachprüfen, deshalb ist der Post unbrauchbar.'},
+{type:'mc',q:'Ein Bild mit einem angeblichen Zitat einer bekannten Politikerin geht viral, ohne Quelle. Was tust du?',opts:['Prüfen, ob seriöse Medien oder Faktenchecker das Zitat belegen, z. B. mit Rede oder Interview','Liken, weil das Bild professionell aussieht','Das Zitat glauben, wenn es zu meiner Meinung passt','Einen wütenden Kommentar schreiben'],a:0,hint:'Wo findest du die Originalquelle eines Zitats?',ex:'Erfundene Zitate sind häufig. Das dpa-Faktencheck-Team hat z. B. ein angebliches Zitat des US-Vizepräsidenten JD Vance zum Stromausfall in Berlin als unecht entlarvt.'}]},
+{name:'Faktencheck-Zentrale',sub:'Wie arbeiten die Profis?',crit:'',
+info:`<h3>Die Profis: Faktencheck-Redaktionen</h3>
+<ul><li><b>ARD-faktenfinder</b> (tagesschau.de): Rechercheteam der ARD, gegründet 2017. Es prüft virale Behauptungen und erklärt Hintergründe.</li>
+<li><b>dpa-Faktencheck</b>: Team der Deutschen Presse-Agentur mit rund 30 Personen und nach eigenen Angaben über 8.000 Faktenchecks in drei Sprachen. Es arbeitet nach dem Vier-Augen-Prinzip mit Primärquellen und prüft keine Meinungen. Bürgerinnen und Bürger können Behauptungen per WhatsApp einsenden.</li>
+<li><b>Mimikama</b>: Verein aus Österreich, seit 2011 aktiv gegen Internetbetrug, Kettenbriefe und Fake-Gewinnspiele.</li>
+<li><b>CORRECTIV.Faktencheck</b>: gemeinnützige Redaktion mit Tipps, wie man Falschmeldungen und KI-Bilder erkennt.</li></ul>
+<p class="ask">Profi-Tipp: Bevor du etwas teilst, öffne einen neuen Tab und suche, was andere seriöse Quellen dazu schreiben.</p>`,
+tasks:[
+{type:'match',q:'Welche Faktencheck-Redaktion ist gemeint?',items:['Gehört zur Tagesschau und wurde 2017 gegründet','Nachrichtenagentur-Team mit Vier-Augen-Prinzip und WhatsApp-Service','Verein aus Österreich, Schwerpunkt Kettenbriefe und Internetbetrug','Gemeinnützige Redaktion mit Tipps zum Erkennen von KI-Bildern'],choices:['ARD-faktenfinder','dpa-Faktencheck','Mimikama','CORRECTIV'],a:[0,1,2,3],hint:'Lies im Infokasten jeweils den ersten Halbsatz.',ex:'Alle vier arbeiten unabhängig voneinander. Wenn mehrere zum selben Ergebnis kommen, ist das ein starkes Zeichen.'},
+{type:'mc',q:'Was prüft das dpa-Faktencheck-Team nicht?',opts:['Meinungen','Zitate','Bilder und Videos','Zahlen und Statistiken'],a:0,hint:'Was lässt sich grundsätzlich nicht als „wahr“ oder „falsch“ belegen?',ex:'Eine Meinung („Ich finde Hausaufgaben unnötig“) ist weder wahr noch falsch. Prüfbar sind nur Tatsachenbehauptungen.'},
+{type:'match',q:'Echte Faktenchecks: Wie lautete das Ergebnis?',items:['„mRNA-Impfstoffe verändern das menschliche Erbgut.“ (dpa)','„Ein Messenger-Gewinnspiel zum ‚dm-Weihnachtstag‘ verschenkt Geschenke.“ (Mimikama)','„Sahra Wagenknecht wurde schon 2016 mit einer Torte beworfen.“ (dpa)','„Angefahrener Hund gesucht, bitte teilen!“ – Facebook-Aufruf (Mimikama)'],choices:['stimmt','falsch bzw. Fake'],a:[1,1,0,1],hint:'Nur eine der vier Behauptungen ist richtig: ein Ereignis, über das 2016 viele Medien berichtet haben.',ex:'mRNA-Impfstoffe verändern kein Erbgut. Das „Gewinnspiel“ war ein Betrugsversuch mit gefälschtem Link. Der Hundeaufruf ist ein Fake: Bild und Text sind identisch mit älteren Fake-Posts. Die Tortenattacke von 2016 dagegen gab es wirklich. Faktenchecks bestätigen also auch Wahres.'},
+{type:'mc',q:'Woran kann man KI-generierte Bilder erkennen, und was ist trotzdem am wichtigsten?',opts:['Manchmal an Fehlern wie falsch gezählten Fingern oder Zehen. Am wichtigsten ist aber, die Herkunft des Bildes zu prüfen.','KI-Bilder sind immer schwarz-weiß.','Erkennungs-Tools arbeiten zu 100 % zuverlässig.','Ein Bild mit vielen Likes ist echt.'],a:0,hint:'Die KI wird immer besser und macht immer weniger sichtbare Fehler.',ex:'CORRECTIV ließ ein KI-Bild von einer Universität prüfen: Die Zehen hatten die falsche Anzahl. Laut Fachleuten gibt es aber keine zuverlässigen Erkennungs-Tools. Deshalb zählt die Frage: Woher stammt das Bild, und wer hat es veröffentlicht?'}]},
+{name:'Ausgang',sub:'Die letzte Prüfung',crit:'',
+info:`<h3>Alles zusammen: Kaufberatung</h3>
+<p>Jonas braucht ein Tablet für die Schule, sein Budget liegt bei 400 €. Er hat vier Quellen gefunden. Beurteile jede mit allen sechs Kriterien.</p>
+<div class="crit"><span>Relevanz</span><span>Urheber</span><span>Zielgruppe</span><span>Aktualität</span><span>Stil</span><span>Transparenz</span></div>
+<p class="ask">Danach gibst du das Lösungswort aus deinen acht Buchstaben ein.</p>`,
+tasks:[
+{type:'judge',q:'Quelle A',card:web('technik-testmagazin.de/tablets','Tablets im Test: 12 Geräte bis 450 €','Von Sarah Lindner · unabhängige Testredaktion · Stand: Oktober 2026','Alle Geräte wurden im Labor gemessen: Akkulaufzeit, Display, Leistung. So testen wir: Methode ausführlich erklärt. Keine bezahlten Platzierungen.'),a:0,hint:'Geh die sechs Kriterien durch. Fällt dir irgendein Mangel auf?',ex:'Relevant, aktuell, mit Autorin, unabhängig, sachlich und die Methode ist offengelegt. Die Quelle ist brauchbar.'},
+{type:'judge',q:'Quelle B',card:web('tabpro-shop.de','Unser TabPro X: das beste Tablet aller Zeiten!','Herstellershop · Jetzt kaufen für 389 €','Technische Daten: 11-Zoll-Display, 128 GB Speicher, 8 GB RAM. Bewertung: 5 von 5 Sternen von unserem Team!'),a:1,hint:'Was davon kannst du trotzdem nutzen, was nicht?',ex:'Die technischen Daten sind nützlich und lassen sich prüfen. Die Bewertung ist aber Werbung des Herstellers selbst (Zweck: verkaufen). Die Quelle ist eingeschränkt brauchbar.'},
+{type:'judge',q:'Quelle C',card:post('Gast','anonym · Technikforum','tablets taugen NIX für die schule!!! kauft lieber nen laptop glaubt mir einfach','geschrieben am 03.05.2017'),a:2,hint:'Zähle, wie viele Kriterien hier verletzt werden.',ex:'Anonym, über neun Jahre alt, ohne Belege und im Stil reißerisch und fehlerhaft: Diese Quelle ist unbrauchbar.'},
+{type:'judge',q:'Quelle D',card:post('TechTom','@techtom · Video · 310.000 Abos','Drei Tablets unter 400 € im Vergleich: Akku, Stift, Display. Werbung: Das TabPro X wurde mir vom Hersteller kostenlos zur Verfügung gestellt. Alle Datenblätter sind in der Videobeschreibung verlinkt.','Veröffentlicht: 18.09.2026'),a:1,hint:'Er arbeitet transparent, aber gibt es ein mögliches Eigeninteresse?',ex:'Aktuell, relevant und transparent mit verlinkten Datenblättern, die Werbung ist gekennzeichnet. Wegen des Gratisgeräts ist ein Eigeninteresse möglich. Deshalb ist die Quelle eingeschränkt brauchbar: Ergebnisse mit Quelle A abgleichen.'}]}
+];
+R.forEach(r=>r.tasks.forEach(t=>{if(t.type==='judge'){t.opts=J3;t.type='mc'}}));
+const MAX=R.reduce((s,r)=>s+r.tasks.length*2,0);
+
+let S={mask:0,score:0};
+let C=null;
+const $=id=>document.getElementById(id);
+const app=$('app');
+
+function enc(){const d=(S.mask&511)|(Math.min(S.score,127)<<9);const c=(d*37+11)%16;let v=((d^0xA5C3)|(c<<16))>>>0;let s='';for(let i=0;i<4;i++){s=AL[v&31]+s;v=v>>>5}return s}
+function dec(str){str=(str||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(str.length!==4)return null;let v=0;for(const ch of str){const i=AL.indexOf(ch);if(i<0)return null;v=v*32+i}const c=v>>>16,d=(v&0xFFFF)^0xA5C3;if((d*37+11)%16!==c)return null;return {mask:d&511,score:Math.min(d>>>9,MAX)}}
+const has=i=>(S.mask>>i)&1;
+function open(i){if(i===0)return true;if(i<=6)return has(0);if(i===7)return [1,2,3,4,5,6].every(has);return has(7)}
+function save(){try{localStorage.setItem('faktencheck-escape',JSON.stringify(S))}catch(e){}}
+function bar(){$('pts').textContent=S.score;$('ptsMax').textContent=MAX;$('code').textContent=enc()}
+function say(t){$('msg').textContent=t}
+
+function home(){
+ C=null;bar();
+ const done=R.slice(0,8).filter((r,i)=>has(i)).length;
+ const slots=[...WORD].map((ch,i)=>`<div class="slot ${has(i)?'on':''}" aria-label="Buchstabe ${i+1}">${has(i)?ch:'?'}</div>`).join('');
+ const crits=R.slice(1,7).map((r,k)=>`<span class="${has(k+1)?'ok':''}">${has(k+1)?'✓ ':''}${r.crit}</span>`).join('');
+ const cards=R.map((r,i)=>{const o=open(i),d=has(i);
+  const st=d?(i<8?`Gelöst · Buchstabe ${WORD[i]}`:'Entkommen!'):o?'Offen · '+r.tasks.length+' Aufgaben':(i===7?'Gesperrt: erst alle sechs Kriterien lösen':i===8?'Gesperrt: erst Raum 7 lösen':'Gesperrt: erst das Briefing lösen');
+  return `<button class="room ${d?'done':''} ${i===8?'exit':''}" data-r="${i}" ${o?'':'disabled'} type="button"><span class="n">${i===8?'Ausgang':'Raum '+i}</span><b>${r.name}</b><small>${r.sub}</small><span class="st">${st}</span></button>`}).join('');
+ app.innerHTML=`<section class="band hero">
+ <div class="door"><div class="sign"><span>AUSGANG</span><small>${done} von 8 Buchstaben</small></div><div class="lock">${slots}</div>
+ <div class="handle"><i></i><span class="lamp ${has(8)?'open':''}"></span><span>${has(8)?'Tür offen':'Tür verriegelt'}</span></div></div>
+ <div class="mission"><h1>Eingeschlossen in der Nachrichtenredaktion</h1>
+ <p>Es ist 22 Uhr. Die Chefredakteurin hat dich in der Redaktion eingeschlossen. Morgen erscheint eine Ausgabe voller Meldungen, und niemand hat geprüft, welche stimmen. Die Ausgangstür öffnet sich erst, wenn du beweist, dass du brauchbare von unbrauchbaren Informationen unterscheiden kannst.</p>
+ <p>Jeder gelöste Raum verrät dir einen Buchstaben des Türcodes. Notiere dir deinen <b>Speichercode</b> oben, dann kannst du in der nächsten Stunde weitermachen.</p>
+ <div class="crit">${crits}</div>
+ <p class="note">Die Quellen in den Aufgaben sind erfunden. Die Fälle in der Faktencheck-Zentrale stammen von echten Faktencheck-Redaktionen.</p></div></section>
+ <section class="band" style="padding-top:0"><h2>Lageplan der Redaktion</h2><div class="map">${cards}</div></section>`;
+ app.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>enter(+b.dataset.r)));
+}
+
+function enter(i){C={r:i,t:0,tries:0,hint:false,pick:null,gained:0,solved:false};room();window.scrollTo(0,0)}
+
+function room(){
+ const r=R[C.r],t=r.tasks[C.t];
+ const dots=r.tasks.map((x,k)=>`<i class="${k<C.t?'d':k===C.t?'c':''}"></i>`).join('');
+ let body='';
+ if(t.type==='mc'||t.type==='multi'){C.pick=C.pick??(t.type==='multi'?[]:null);
+  body=`<div class="opts" role="${t.type==='mc'?'radiogroup':'group'}">${t.opts.map((o,k)=>`<button type="button" class="opt ${t.type==='multi'?'sq':''}" data-o="${k}" aria-pressed="false">${o}</button>`).join('')}</div>`}
+ else{body=t.items.map((it,k)=>`<div class="mrow" id="m${k}"><span>${it}</span><select id="sel${k}" aria-label="Zuordnung ${k+1}"><option value="">– bitte wählen –</option>${t.choices.map((c,j)=>`<option value="${j}">${c}</option>`).join('')}</select></div>`).join('')}
+ app.innerHTML=`<section class="band"><div class="rhead"><button class="btn ghost" id="back" type="button">← Lageplan</button><h2>${C.r===8?'Ausgang':'Raum '+C.r}: ${r.name}</h2><div class="dots" aria-label="Aufgabe ${C.t+1} von ${r.tasks.length}">${dots}</div></div>
+ <div class="rgrid"><aside class="info">${r.info}</aside>
+ <div class="task"><p class="note">Aufgabe ${C.t+1} von ${r.tasks.length}${t.type==='multi'?' · Mehrfachauswahl':''}</p>${t.sit?`<p class="sit">${t.sit}</p>`:''}<p class="q">${t.q}</p>${t.card||''}${body}
+ <div id="hintBox"></div><div id="fb"></div>
+ <div class="acts"><button class="btn" id="hintBtn" type="button">Hilfekarte (−1 Punkt)</button><button class="btn go" id="check" type="button">Prüfen</button><button class="btn go" id="next" type="button" hidden>${C.t+1<r.tasks.length?'Nächste Aufgabe':(C.r===8?'Zum Türschloss':'Raum abschließen')}</button></div></div></div></section>`;
+ $('back').onclick=()=>{if(C.t>0&&!confirm2())return;home()};
+ app.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{if(C.solved)return;const k=+b.dataset.o;
+  if(t.type==='mc'){C.pick=k;app.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.o===k)))}
+  else{const i=C.pick.indexOf(k);i<0?C.pick.push(k):C.pick.splice(i,1);b.setAttribute('aria-pressed',String(i<0))}}));
+ $('hintBtn').onclick=()=>{if(C.hint||C.solved)return;C.hint=true;$('hintBox').innerHTML=`<div class="hint"><b>Hilfekarte:</b> ${t.hint}</div>`;$('hintBtn').disabled=true};
+ $('check').onclick=()=>check(t);
+ $('next').onclick=nextTask;
+}
+function confirm2(){return true}
+
+function check(t){
+ let ok=false;
+ if(t.type==='mc'){if(C.pick===null){fb('no','Wähle zuerst eine Antwort.');return}ok=C.pick===t.a;
+  app.querySelectorAll('.opt').forEach(x=>{x.classList.remove('wrong');if(!ok&&+x.dataset.o===C.pick)x.classList.add('wrong')})}
+ else if(t.type==='multi'){if(!C.pick.length){fb('no','Wähle mindestens eine Antwort.');return}ok=C.pick.length===t.a.length&&t.a.every(x=>C.pick.includes(x))}
+ else{const v=t.items.map((_,k)=>$('sel'+k).value);if(v.some(x=>x==='')){fb('no','Ordne zuerst alle Zeilen zu.');return}
+  ok=true;v.forEach((x,k)=>{const r=+x===t.a[k];$('m'+k).className='mrow '+(r?'right':'wrong');if(!r)ok=false})}
+ C.tries++;
+ if(!ok){fb('no',`<b>Das Schloss bleibt zu.</b>${t.type==='match'?'Die rot markierten Zuordnungen stimmen noch nicht.':'Lies den Infokasten noch einmal und versuche es erneut.'}${C.tries>=2&&!C.hint?' Tipp: Die Hilfekarte kann helfen.':''}`);return}
+ const p=Math.max(0,(C.tries===1?2:C.tries===2?1:0)-(C.hint?1:0));
+ C.gained+=p;C.solved=true;
+ if(t.type!=='match')app.querySelectorAll('.opt').forEach(x=>{const k=+x.dataset.o;if(t.type==='mc'?k===t.a:t.a.includes(k))x.classList.add('right');x.classList.remove('wrong')});
+ fb('ok',`<b>Richtig! +${p} ${p===1?'Punkt':'Punkte'}</b>${t.ex}`);
+ $('check').hidden=true;$('hintBtn').hidden=true;$('next').hidden=false;$('next').focus();
+}
+function fb(k,h){$('fb').innerHTML=`<div class="fb ${k}">${h}</div>`}
+
+function nextTask(){
+ const r=R[C.r];
+ if(C.t+1<r.tasks.length){C.t++;C.tries=0;C.hint=false;C.pick=null;C.solved=false;room();return}
+ if(C.r===8){password();return}
+ finishRoom(C.r);
+}
+function finishRoom(i){
+ const first=!has(i);
+ if(first){S.mask|=1<<i;S.score=Math.min(127,S.score+C.gained)}
+ save();bar();
+ const unlock=i===0?'Die sechs Kriterienräume sind jetzt offen.':i===7?'Der Ausgang ist jetzt offen!':[1,2,3,4,5,6].every(has)?'Alle sechs Kriterien geschafft: Die Faktencheck-Zentrale ist offen!':'Weiter mit dem nächsten Raum.';
+ app.innerHTML=`<section class="band"><div class="done-panel"><div class="big">${WORD[i]}</div><div><h2>Raum ${i} gelöst!</h2>
+ <p>${first?`Du hast <b>${C.gained}</b> von ${R[i].tasks.length*2} Punkten geholt.`:'Diesen Raum hattest du schon gelöst, die Punkte zählen nur beim ersten Mal.'} Der Buchstabe <b>${WORD[i]}</b> steht jetzt an Stelle ${i+1} des Türschlosses.</p>
+ <p>${unlock}</p><p>Dein neuer Speichercode: <b style="font:800 22px Archivo,sans-serif;letter-spacing:.12em">${enc()}</b></p>
+ <button class="btn go" id="toMap" type="button">Zum Lageplan</button></div></div></section>`;
+ $('toMap').onclick=home;$('toMap').focus();
+}
+function password(){
+ app.innerHTML=`<section class="band"><div class="done-panel"><div class="big">?</div><div><h2>Das Türschloss</h2>
+ <p>Gib das Lösungswort aus deinen acht Buchstaben ein. Es beschreibt, worum es bei jeder guten Recherche geht.</p>
+ <form class="pw" id="pwf"><input id="pw" maxlength="8" autocomplete="off" aria-label="Lösungswort"><button class="btn go" type="submit">Tür öffnen</button></form><div id="fb"></div></div></div></section>`;
+ $('pw').focus();
+ $('pwf').addEventListener('submit',e=>{e.preventDefault();if($('pw').value.trim().toUpperCase()===WORD){if(!has(8)){S.mask|=256;S.score=Math.min(127,S.score+C.gained)}save();bar();win()}else fb('no','<b>Falsches Wort.</b> Schau auf dem Lageplan nach, welche Buchstaben im Schloss stehen.')});
+}
+function win(){
+ C=null;
+ app.innerHTML=`<section class="band"><div class="cert"><span class="stamp">GEPRÜFT</span><h2>Du bist entkommen!</h2>
+ <p>Hiermit wird bestätigt, dass</p><input id="nm" aria-label="Dein Name" placeholder="Dein Name">
+ <p>die Operation Faktencheck erfolgreich abgeschlossen hat: <b>${S.score} von ${MAX} Punkten</b> · Nachweiscode <b>${enc()}</b></p>
+ <h3>Merke: Sechs Fragen an jede Quelle</h3>
+ <ol><li><b>Relevanz:</b> Beantwortet die Quelle meine Frage ausführlich genug?</li><li><b>Urheber:</b> Wer steht dahinter, und ist die Person bzw. Institution fachkundig?</li><li><b>Zielgruppe und Zweck:</b> Will die Quelle informieren, oder will sie werben, unterhalten oder Meinung machen?</li><li><b>Aktualität:</b> Wann wurde sie veröffentlicht, und ist das für mein Thema noch aktuell?</li><li><b>Stil:</b> Ist sie sachlich und sorgfältig geschrieben oder reißerisch?</li><li><b>Transparenz:</b> Werden Quellen genannt, und kann ich das nachprüfen?</li></ol>
+ <p><b>Für dein Heft:</b> Übertrage die sechs Fragen und beschreibe mit einem eigenen Beispiel, wie du künftig eine Meldung prüfst, bevor du sie teilst.</p>
+ <button class="btn" id="toMap" type="button">Zum Lageplan</button></div></section>`;
+ $('toMap').onclick=home;window.scrollTo(0,0);
+}
+
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(enc());say('Code '+enc()+' kopiert. Schreib ihn dir trotzdem auf!')}catch(e){say('Kopieren nicht möglich. Schreib dir den Code ab: '+enc())}};
+$('load').onclick=()=>{const d=dec($('codeIn').value);if(!d){say('Dieser Code ist ungültig. Prüfe die vier Zeichen (die Buchstaben I und O kommen nicht vor).');return}
+ S=d;save();$('codeIn').value='';const n=[...Array(9)].filter((_,i)=>has(i)).length;say(`Code geladen: ${n} von 9 Räumen gelöst, ${S.score} Punkte.`);home()};
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click()});
+
+window.claude?.hot?.snapshot?.(()=>S);
+function start(data){
+ if(data&&typeof data.mask==='number')S={mask:data.mask,score:data.score||0};
+ else{try{const s=JSON.parse(localStorage.getItem('faktencheck-escape')||'null');if(s&&typeof s.mask==='number')S={mask:s.mask&511,score:Math.min(s.score|0,MAX)}}catch(e){}}
+ home();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
